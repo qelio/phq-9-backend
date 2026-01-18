@@ -59,7 +59,7 @@ def get_pending_results():
                 'has_suicidal_risk': has_suicidal_risk,
                 'created_at': result.created_at.isoformat()
             })
-
+            print(result)
         return jsonify({
             'results': results_list,
             'total': results.total,
@@ -80,7 +80,6 @@ def interpret_result(result_id):
         admin_id = get_jwt_identity()
         data = request.get_json()
         schema = InterpretationCreate(**data)
-
         result = QuestionnaireResult.query.get(uuid.UUID(result_id))
         if not result:
             return jsonify({'error': 'Результат не найден'}), 404
@@ -203,6 +202,119 @@ def get_statistics():
                 'total_tests': len(phq9_results),
                 'severity_distribution': severity_distribution,
                 'average_score': sum(r.total_score for r in phq9_results) / len(phq9_results) if phq9_results else 0
+            }
+        }), 200
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+
+# app/routes/admin.py (дополнить)
+@bp.route('/users/<string:user_id>/status', methods=['PUT'])
+@admin_required
+def toggle_user_status(user_id):
+    """Изменение статуса активности пользователя"""
+    try:
+        data = request.get_json()
+
+        user = User.query.get(uuid.UUID(user_id))
+        if not user:
+            return jsonify({'error': 'Пользователь не найден'}), 404
+
+        if 'is_active' not in data:
+            return jsonify({'error': 'Требуется поле is_active'}), 400
+
+        user.is_active = data['is_active']
+        user.updated_at = datetime.utcnow()
+        db.session.commit()
+
+        return jsonify({
+            'message': 'Статус пользователя обновлен',
+            'user': {
+                'id': str(user.id),
+                'email': user.email,
+                'full_name': user.full_name,
+                'is_active': user.is_active
+            }
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
+
+
+@bp.route('/users/<string:user_id>', methods=['DELETE'])
+@admin_required
+def delete_user(user_id):
+    """Удаление пользователя (мягкое удаление)"""
+    try:
+        user = User.query.get(uuid.UUID(user_id))
+        if not user:
+            return jsonify({'error': 'Пользователь не найден'}), 404
+
+        # Нельзя удалить самого себя
+        admin_id = get_jwt_identity()
+        if str(user.id) == admin_id:
+            return jsonify({'error': 'Нельзя удалить собственный аккаунт'}), 400
+
+        # Мягкое удаление
+        user.is_active = False
+        user.email = f'{user.email}_deleted_{datetime.utcnow().timestamp()}'
+        user.updated_at = datetime.utcnow()
+        db.session.commit()
+
+        return jsonify({'message': 'Пользователь деактивирован'}), 200
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
+
+
+@bp.route('/results/<string:result_id>/interpretation', methods=['GET'])
+@admin_required
+def get_result_interpretation(result_id):
+    """Получение детальной информации о результате для интерпретации"""
+    try:
+        result = QuestionnaireResult.query.get(uuid.UUID(result_id))
+        if not result:
+            return jsonify({'error': 'Результат не найден'}), 404
+
+        # Получаем детальные ответы
+        detailed_answers = []
+        for i in range(1, 10):  # Для PHQ-9
+            question_key = str(i)
+            if question_key in result.answers:
+                # В реальном приложении здесь были бы тексты вопросов
+                detailed_answers.append({
+                    'question_number': i,
+                    'question_text': f'Вопрос {i} PHQ-9',
+                    'answer_value': result.answers[question_key],
+                    'answer_text': {
+                        '0': 'Ни разу',
+                        '1': 'Несколько дней',
+                        '2': 'Более половины дней',
+                        '3': 'Почти каждый день'
+                    }.get(str(result.answers[question_key]), 'Неизвестно')
+                })
+
+        return jsonify({
+            'result': {
+                'id': str(result.id),
+                'user': {
+                    'id': str(result.user_rel.id),
+                    'full_name': result.user_rel.full_name,
+                    'email': result.user_rel.email,
+                    'telegram_username': result.user_rel.telegram_username
+                },
+                'questionnaire': {
+                    'name': result.questionnaire.name,
+                    'code': result.questionnaire.code
+                },
+                'total_score': result.total_score,
+                'severity': result.severity,
+                'answers': detailed_answers,
+                'has_suicidal_risk': result.answers.get('9', 0) > 0,
+                'created_at': result.created_at.isoformat(),
+                'metadata': result.result_metadata
             }
         }), 200
 

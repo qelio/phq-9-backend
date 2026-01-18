@@ -19,12 +19,36 @@ class AnswerSchema:
     question_id: str
     value: int
 
-    def __post_init__(self):
-        if not isinstance(self.value, int):
-            raise ValueError("Value must be an integer")
-        if self.value < 0 or self.value > 3:
-            raise ValueError("Value must be between 0 and 3")
+    @classmethod
+    def from_dict(cls, data: dict):
+        """Создать AnswerSchema из словаря"""
+        return cls(
+            question_id=data.get('question_id'),
+            value=data.get('value')
+        )
 
+
+@dataclass
+class QuestionnaireSubmit:
+    questionnaire_code: str
+    answers: List[AnswerSchema]
+    client_type: str = 'web'
+
+    def __post_init__(self):
+        if self.client_type not in ['web', 'mobile', 'telegram']:
+            raise ValueError("Invalid client type. Must be 'web', 'mobile', or 'telegram'")
+
+    @classmethod
+    def from_dict(cls, data: dict):
+        """Создать QuestionnaireSubmit из словаря"""
+        answers_data = data.get('answers', [])
+        answers = [AnswerSchema.from_dict(answer) for answer in answers_data]
+
+        return cls(
+            questionnaire_code=data.get('questionnaire_code'),
+            answers=answers,
+            client_type=data.get('client_type', 'web')
+        )
 
 @dataclass
 class UserCreate:
@@ -75,25 +99,10 @@ class TelegramLinkRequest:
             raise ValueError("Invalid Telegram username format")
 
 
-@dataclass
-class QuestionnaireSubmit:
-    questionnaire_code: str
-    answers: List[AnswerSchema]
-    client_type: str = 'web'
 
-    def __post_init__(self):
-        if self.client_type not in ['web', 'mobile', 'telegram']:
-            raise ValueError("Invalid client type. Must be 'web', 'mobile', or 'telegram'")
-
-        # Валидация каждого ответа
-        for answer in self.answers:
-            if not isinstance(answer, AnswerSchema):
-                raise ValueError("Answers must be instances of AnswerSchema")
-
-
+# schemas.py
 @dataclass
 class InterpretationCreate:
-    result_id: str
     comment: str
     recommendations: Optional[str] = None
     status: str = 'completed'
@@ -101,9 +110,6 @@ class InterpretationCreate:
     def __post_init__(self):
         if self.status not in ['pending', 'reviewed', 'completed']:
             raise ValueError("Invalid status. Must be 'pending', 'reviewed', or 'completed'")
-
-        if len(self.comment.strip()) < 10:
-            raise ValueError("Comment must be at least 10 characters long")
 
 
 @dataclass

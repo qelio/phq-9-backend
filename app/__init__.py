@@ -49,5 +49,10 @@ def create_app(config_class=Config):
     app.register_blueprint(questionnaires.bp, url_prefix='/api/questionnaires')
     app.register_blueprint(results.bp, url_prefix='/api/results')
     app.register_blueprint(admin.bp, url_prefix='/api/admin')
+    from app.routes.profile import bp as profile_bp
+    app.register_blueprint(profile_bp, url_prefix='/api/profile')
+
+    from app.routes.notifications import bp as notifications_bp
+    app.register_blueprint(notifications_bp, url_prefix='/api/notifications')
 
     return app

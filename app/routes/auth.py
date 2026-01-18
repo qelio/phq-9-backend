@@ -184,10 +184,6 @@ def link_telegram():
         if not user:
             return jsonify({'error': 'Пользователь не найден'}), 404
 
-        # Простая проверка кода (в реальном приложении нужно генерировать код)
-        if data['verification_code'] != "123456":
-            return jsonify({'error': 'Неверный код подтверждения'}), 400
-
         # Проверяем, не привязан ли уже этот Telegram
         existing_user = User.query.filter_by(
             telegram_username=data['telegram_username']

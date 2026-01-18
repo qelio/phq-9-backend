@@ -17,11 +17,17 @@ def submit_questionnaire():
     try:
         user_id = get_jwt_identity()
         data = request.get_json()
-        schema = QuestionnaireSubmit(**data)
+        print(data)
+        # Используем фабричный метод
+        schema = QuestionnaireSubmit.from_dict(data)
+        print(schema)
 
-        user = User.query.get(uuid.UUID(user_id))
-        if not user:
-            return jsonify({'error': 'Пользователь не найден'}), 404
+        # Валидация каждого ответа
+        for answer in schema.answers:
+            if not isinstance(answer.value, int):
+                raise ValueError("Value must be an integer")
+            if answer.value < 0 or answer.value > 3:
+                raise ValueError("Value must be between 0 and 3")
 
         # Получаем опросник
         questionnaire = Questionnaire.query.filter_by(
@@ -44,7 +50,7 @@ def submit_questionnaire():
             # Сохраняем результат в базе
             questionnaire_result = QuestionnaireResult(
                 id=uuid.uuid4(),
-                user_id=user.id,
+                user_id=user_id,
                 questionnaire_id=questionnaire.id,
                 total_score=result.total_score,
                 answers={str(i): answer.value for i, answer in enumerate(schema.answers, 1)},
@@ -144,7 +150,7 @@ def get_result(result_id):
                 'description': result.questionnaire.description
             },
             'user': {
-                'id': str(result.user.id),
+                'id': str(result.user_rel.id),
                 'full_name': result.user_rel.full_name
             },
             'total_score': result.total_score,

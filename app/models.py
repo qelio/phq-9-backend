@@ -1,3 +1,4 @@
+# app/models.py
 import uuid
 from datetime import datetime
 from app import db
@@ -45,6 +46,21 @@ class User(db.Model):
         backref='interpreter',
         lazy=True
     )
+
+    @classmethod
+    def get_by_telegram_username(cls, telegram_username):
+        """Получить пользователя по Telegram username"""
+        if not telegram_username.startswith('@'):
+            telegram_username = f'@{telegram_username}'
+        return cls.query.filter_by(telegram_username=telegram_username).first()
+
+    def can_use_telegram_bot(self):
+        """Проверка, может ли пользователь использовать Telegram бота"""
+        return (
+                self.is_active and
+                self.telegram_username and
+                self.telegram_chat_id
+        )
 
 
 class Questionnaire(db.Model):

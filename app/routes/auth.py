@@ -1,3 +1,4 @@
+# app/routes/auth.py
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import (
     create_access_token, create_refresh_token,
@@ -99,8 +100,12 @@ def login():
                 'id': str(user.id),
                 'email': user.email,
                 'full_name': user.full_name,
+                'phone': user.phone,
+                'telegram_username': user.telegram_username,
+                'date_of_birth': str(user.date_of_birth) if user.date_of_birth else None,
+                'gender': user.gender,
                 'is_admin': user.is_admin,
-                'telegram_username': user.telegram_username
+                'created_at': user.created_at.isoformat() if user.created_at else None
             }
         }), 200
 

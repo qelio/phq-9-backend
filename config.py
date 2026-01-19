@@ -1,3 +1,4 @@
+# config.py
 import os
 from datetime import timedelta
 
@@ -19,14 +20,10 @@ class Config:
     JWT_TOKEN_LOCATION = ['headers']
     JWT_HEADER_NAME = 'Authorization'
     JWT_HEADER_TYPE = 'Bearer'
-
+    CORS_ALLOW_ALL = True
     # Telegram
     TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN')
     TELEGRAM_WEBHOOK_URL = os.environ.get('TELEGRAM_WEBHOOK_URL')
 
     # CORS
-    CORS_ORIGINS = [
-        'http://localhost:3000',  # React dev
-        'https://yourdomain.com',  # Production
-        'https://web.telegram.org'  # Telegram Web
-    ]
+    CORS_ORIGINS = ["*"]

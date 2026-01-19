@@ -55,4 +55,7 @@ def create_app(config_class=Config):
     from app.routes.notifications import bp as notifications_bp
     app.register_blueprint(notifications_bp, url_prefix='/api/notifications')
 
+    from app.routes.telegram import bp as telegram_bp
+    app.register_blueprint(telegram_bp, url_prefix='/api/telegram')
+
     return app
